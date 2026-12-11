@@ -1,0 +1,288 @@
+openapi: 3.1.0
+info:
+  title: picontrol-mcp
+  description: MCP server for the Pi stack - routing, cameras, ATEM, program, composites and voice over Streamable HTTP transport.
+  version: 0.1.0
+  contact:
+    name: Pi Ecosystem
+  license:
+    name: UNLICENSED
+servers:
+  - url: http://127.0.0.1:3600
+    description: Local development server
+  - url: http://{host}:{port}
+    description: Custom host and port
+    variables:
+      host:
+        default: "127.0.0.1"
+        description: Server hostname
+      port:
+        default: "3600"
+        description: Server port
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the picontrol-mcp service
+      operationId: getHealth
+      tags:
+        - System
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                required:
+                  - ok
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      summary: OAuth Protected Resource Metadata
+      description: Provides OAuth 2.0 protected resource metadata for the MCP endpoint
+      operationId: getOAuthResourceMetadata
+      tags:
+        - OAuth
+      responses:
+        "200":
+          description: OAuth resource metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                description: OAuth protected resource information
+  /.well-known/oauth-authorization-server:
+    get:
+      summary: OAuth Authorization Server Metadata
+      description: Provides OAuth 2.0 authorization server metadata (OpenID Connect Discovery)
+      operationId: getOAuthAuthorizationServerMetadata
+      tags:
+        - OAuth
+      responses:
+        "200":
+          description: OAuth authorization server metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                description: OAuth authorization server information
+  /oauth/authorize:
+    get:
+      summary: OAuth Authorization Endpoint
+      description: Initiates OAuth 2.0 authorization code flow
+      operationId: authorize
+      tags:
+        - OAuth
+      parameters:
+        - name: response_type
+          in: query
+          required: true
+          description: Must be 'code' for authorization code flow
+          schema:
+            type: string
+            enum:
+              - code
+        - name: client_id
+          in: query
+          required: true
+          description: OAuth client identifier
+          schema:
+            type: string
+        - name: redirect_uri
+          in: query
+          required: true
+          description: Where to redirect after authorization
+          schema:
+            type: string
+            format: uri
+        - name: scope
+          in: query
+          required: true
+          description: Requested scopes (typically 'mcp')
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: CSRF protection state parameter
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to login or consent screen
+        "400":
+          description: Invalid request parameters
+  /oauth/token:
+    post:
+      summary: OAuth Token Endpoint
+      description: Exchanges authorization code or credentials for access token
+      operationId: token
+      tags:
+        - OAuth
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                    - authorization_code
+                    - client_credentials
+                    - refresh_token
+                code:
+                  type: string
+                  description: Authorization code (for authorization_code grant)
+                redirect_uri:
+                  type: string
+                  format: uri
+                  description: Must match the redirect_uri from authorization request
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                refresh_token:
+                  type: string
+                  description: Refresh token (for refresh_token grant)
+              required:
+                - grant_type
+      responses:
+        "200":
+          description: Access token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: Bearer
+                  expires_in:
+                    type: integer
+                    description: Seconds until token expires
+                  refresh_token:
+                    type: string
+                    description: Refresh token (if grant supports it)
+                required:
+                  - access_token
+                  - token_type
+        "400":
+          description: Invalid request or credentials
+  /mcp:
+    post:
+      summary: MCP protocol endpoint
+      description: Handles Model Context Protocol (MCP) requests over HTTP. Requires Bearer token authentication.
+      operationId: handleMcpRequest
+      tags:
+        - MCP
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Origin
+          in: header
+          description: Request origin for CORS validation
+          schema:
+            type: string
+        - name: Host
+          in: header
+          description: Request host for DNS rebinding protection
+          schema:
+            type: string
+      requestBody:
+        description: MCP request body (JSON-RPC format)
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: JSON-RPC 2.0 request for MCP protocol
+              properties:
+                jsonrpc:
+                  type: string
+                  example: "2.0"
+                method:
+                  type: string
+                  description: MCP method (e.g. resources/list, tools/list, etc.)
+                params:
+                  type: object
+                  description: Method parameters
+                id:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Request ID for correlation
+      responses:
+        "200":
+          description: MCP protocol response
+          content:
+            application/json:
+              schema:
+                type: object
+                description: JSON-RPC 2.0 response
+                properties:
+                  jsonrpc:
+                    type: string
+                    example: "2.0"
+                  result:
+                    type: object
+                    description: Response result
+                  error:
+                    type: object
+                    description: Error object if request failed
+                  id:
+                    oneOf:
+                      - type: string
+                      - type: number
+                    description: Request ID matching the request
+        "401":
+          description: Missing or invalid authorization token
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              description: Challenge with error details
+        "403":
+          description: Forbidden host or origin
+        "405":
+          description: Method not allowed (GET, DELETE not supported)
+        "500":
+          description: Internal server error
+    head:
+      summary: MCP endpoint availability check
+      description: Check if MCP endpoint is available
+      operationId: checkMcpAvailability
+      tags:
+        - MCP
+      responses:
+        "200":
+          description: MCP endpoint is available
+    get:
+      summary: Method not allowed
+      description: GET requests to /mcp are not supported
+      operationId: mcpGetNotAllowed
+      tags:
+        - MCP
+      responses:
+        "405":
+          description: Method not allowed
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token authentication for MCP requests. Token can be a personal access token (pcm_*), OAuth 2.0 access token, or Tunnus OIDC token.
+tags:
+  - name: System
+    description: System and health endpoints
+  - name: OAuth
+    description: OAuth 2.0 and OpenID Connect endpoints
+  - name: MCP
+    description: Model Context Protocol endpoints

@@ -37,6 +37,10 @@
     "tsx": "^4.19.3",
     "typescript": "^5.9.0"
   },
+  "files": [
+    "dist",
+    "openapi"
+  ],
   "pi": {
     "service": "picontrol-mcp",
     "layer": "Control plane",
