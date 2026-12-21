@@ -35,7 +35,7 @@ before(async () => {
   });
   h = await startHarness({
     pimatrixUrl: pimatrix.url, pivoiceUrl: pivoice.url, pitubeUrl: 'http://pitube', pitallyUrl: 'http://pitally', radioUrl: 'http://radio', encoderUrl: 'http://encoder',
-    pigatewayUrl: 'http://pigateway', pispaceUrl: 'http://pispace', piperceptionUrl: 'http://piperception', pisoundUrl: 'http://pisound', pirundownUrl: 'http://pirundown', pigraphicsUrl: 'http://pigraphics',
+    pigatewayUrl: 'http://pigateway', pispaceUrl: 'http://pispace', piperceptionUrl: 'http://piperception', pisoundUrl: 'http://pisound', pirundownUrl: 'http://pirundown', pigraphicsUrl: 'http://pigraphics', pipoeUrl: 'http://pipoe',
     pirundownDesignerUrl: 'http://pirundown-designer',
     pitimerUrl: 'http://pitimer',
   });

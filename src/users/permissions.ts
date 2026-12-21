@@ -3,6 +3,8 @@ export const DOMAINS = [
   'tally', 'radio', 'encoder', 'system',
   'world', 'space', 'perception', 'sound', 'rundown', 'graphics', 'designer',
   'timer',
+  'rules',
+  'poe',
 ] as const;
 export type Domain = (typeof DOMAINS)[number];
 
@@ -192,6 +194,9 @@ const MODULE_TO_DOMAIN: Record<string, Domain> = {
   pitube: 'youtube',
   tally: 'tally',
   pitally: 'tally',
+  pipoe: 'poe',
+  poe: 'poe',
+  rules: 'rules',
   radio: 'radio',
   piradio: 'radio',
   encoder: 'encoder',

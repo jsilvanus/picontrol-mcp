@@ -20,6 +20,8 @@ import { rundownDomain } from '../domains/rundown.js';
 import { graphicsDomain } from '../domains/graphics.js';
 import { designerDomain } from '../domains/designer.js';
 import { timerDomain } from '../domains/timer.js';
+import { rulesDomain } from '../domains/rules.js';
+import { poeDomain } from '../domains/poe.js';
 import { defaultPseudonymizer } from '../pseudonymize.js';
 import { redact } from '../redact.js';
 import { describeError, type Upstreams } from '../upstream.js';
@@ -50,6 +52,8 @@ export const NAMED_DOMAIN_MODULES: ReadonlyArray<{ name: string; module: DomainM
   { name: 'graphics',   module: graphicsDomain },
   { name: 'designer',   module: designerDomain },
   { name: 'timer',      module: timerDomain },
+  { name: 'rules',      module: rulesDomain },
+  { name: 'poe',        module: poeDomain },
 ];
 
 export const DOMAIN_MODULES: DomainModule[] = NAMED_DOMAIN_MODULES.map(n => n.module);
@@ -62,6 +66,8 @@ export const DOMAIN_MODULES: DomainModule[] = NAMED_DOMAIN_MODULES.map(n => n.mo
 const GATEWAY_MODULE_TO_DOMAIN_NAMES: Record<string, string[]> = {
   pimatrix:    ['routing', 'cameras', 'atem', 'composites'],
   pivoice:     ['voice'],
+  rules:       ['rules'],
+  pipoe:       ['poe'],
   piencoder:   ['encoder'],
   pitube:      ['youtube'],
   pisound:     ['sound'],
