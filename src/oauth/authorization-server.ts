@@ -155,6 +155,12 @@ export async function mountAuthorizationServer(
       return sendHtml(reply, page('Invalid request','<h1>Invalid authorization request</h1>'), [], 400);
     }
 
+    // With Tunnus configured, every sign-in goes through Tunnus (GET /oauth/authorize redirects there).
+    // A local username and password is not accepted in that case.
+    if (options.tunnusIssuer && body.action === undefined) {
+      return sendHtml(reply, page('Sign in with Tunnus', '<h1>Sign in with Tunnus</h1><p>Local sign-in is turned off. Start again from your MCP client.</p>'), [], 403);
+    }
+
     // Step 1: sign in, then show consent with a login ticket
     if (body.action === undefined) {
       if (!body.username || !body.password) {

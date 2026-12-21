@@ -45,7 +45,7 @@ export interface Harness {
 
 export async function startHarness(options: {
   pimatrixUrl?: string; pivoiceUrl?: string; pitubeUrl?: string; pitallyUrl?: string; radioUrl?: string; encoderUrl?: string;
-  pigatewayUrl?: string; pispaceUrl?: string; piperceptionUrl?: string; pisoundUrl?: string; pirundownUrl?: string; pigraphicsUrl?: string;
+  pigatewayUrl?: string; pispaceUrl?: string; piperceptionUrl?: string; pisoundUrl?: string; pirundownUrl?: string; pigraphicsUrl?: string; pipoeUrl?: string;
   pirundownDesignerUrl?: string;
   pitimerUrl?: string;
   authMode?: AppOptions['authMode'];
@@ -72,6 +72,7 @@ export async function startHarness(options: {
       ...(options.radioUrl ? { radio: { url: options.radioUrl, secret: 'radio-secret-token' } } : {}),
       ...(options.encoderUrl ? { encoder: { url: options.encoderUrl, secret: 'encoder-secret-token' } } : {}),
       ...(options.pigatewayUrl ? { pigateway: { url: options.pigatewayUrl, secret: 'pigateway-key' } } : {}),
+      ...(options.pipoeUrl ? { pipoe: { url: options.pipoeUrl, secret: 'pipoe-key' } } : {}),
       ...(options.pispaceUrl ? { pispace: { url: options.pispaceUrl, secret: 'pispace-key' } } : {}),
       ...(options.piperceptionUrl ? { piperception: { url: options.piperceptionUrl, secret: 'piperception-key' } } : {}),
       ...(options.pisoundUrl ? { pisound: { url: options.pisoundUrl, secret: 'pisound-key' } } : {}),

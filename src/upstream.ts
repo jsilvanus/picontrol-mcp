@@ -98,6 +98,29 @@ export class PigatewayClient extends BaseUpstreamClient {
   getEcosystem(): Promise<unknown> {
     return this.request('/api/v1/ecosystem');
   }
+  listRules() { return this.request('/api/v1/rules'); }
+  getRule(id: string) { return this.request(`/api/v1/rules/${encodeURIComponent(id)}`); }
+  getRuleState(id: string) { return this.request(`/api/v1/rules/${encodeURIComponent(id)}/state`); }
+  getRuleLog(query: { limit?: number | undefined; ruleId?: string | undefined; kind?: string | undefined } = {}) {
+    const params = new URLSearchParams();
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    if (query.ruleId) params.set('ruleId', query.ruleId);
+    if (query.kind) params.set('kind', query.kind);
+    const qs = params.toString();
+    return this.request(`/api/v1/rules/log${qs ? `?${qs}` : ''}`);
+  }
+  validateRule(rule: unknown) { return this.request('/api/v1/rules/validate', 'POST', rule); }
+  testRule(id: string, body: unknown) { return this.request(`/api/v1/rules/${encodeURIComponent(id)}/test`, 'POST', body); }
+  enableRule(id: string) { return this.request(`/api/v1/rules/${encodeURIComponent(id)}/enable`, 'POST'); }
+  disableRule(id: string, body: { for?: string | undefined; until?: string | undefined } = {}) {
+    return this.request(`/api/v1/rules/${encodeURIComponent(id)}/disable`, 'POST', body);
+  }
+}
+
+export class PipoeClient extends BaseUpstreamClient {
+  constructor(options: { BASE: string; TOKEN?: string }) { super(options, 'pipoe'); }
+  getPoe() { return this.request('/api/v1/poe'); }
+  getPort(port: string) { return this.request(`/api/v1/poe/ports/${encodeURIComponent(port)}`); }
 }
 
 export class PispaceClient extends BaseUpstreamClient {
@@ -207,6 +230,7 @@ export interface Upstreams {
   pigraphics?: PigraphicsClient;
   pirundownDesigner?: PirundownDesignerClient;
   pitimer?: PitimerClient;
+  pipoe?: PipoeClient;
 }
 
 export type UpstreamName = keyof Upstreams;
@@ -228,6 +252,7 @@ export function createUpstreams(config: Partial<Config>): Upstreams {
     ...(config.pigraphics ? { pigraphics: new PigraphicsClient({ BASE: config.pigraphics.url, ...(config.pigraphics.secret ? { TOKEN: config.pigraphics.secret } : {}) }) } : {}),
     ...(config.pirundownDesigner ? { pirundownDesigner: new PirundownDesignerClient({ BASE: config.pirundownDesigner.url, ...(config.pirundownDesigner.secret ? { TOKEN: config.pirundownDesigner.secret } : {}) }) } : {}),
     ...(config.pitimer ? { pitimer: new PitimerClient({ BASE: config.pitimer.url, ...(config.pitimer.secret ? { TOKEN: config.pitimer.secret } : {}) }) } : {}),
+    ...(config.pipoe ? { pipoe: new PipoeClient({ BASE: config.pipoe.url, ...(config.pipoe.secret ? { TOKEN: config.pipoe.secret } : {}) }) } : {}),
   };
 }
 
