@@ -160,3 +160,57 @@ describe('Tunnus token verification and MCP flow', () => {
     }
   });
 });
+
+describe('Tunnus audience rules', () => {
+  const issuer = 'https://kehitys.riihimaenseurakunta.fi/identity';
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  let publicJwkPromise: Promise<Record<string, unknown>> | undefined;
+  const fetchFn = (async () => {
+    publicJwkPromise ??= exportJWK(publicKey).then(jwk => ({ ...jwk, kid: 'aud-key', use: 'sig', alg: 'RS256' }));
+    return new Response(JSON.stringify({ keys: [await publicJwkPromise] }), { status: 200 });
+  }) as typeof fetch;
+
+  async function tokenWith(aud: string | string[] | undefined): Promise<string> {
+    const builder = new SignJWT({ groups: [] })
+      .setProtectedHeader({ alg: 'RS256', kid: 'aud-key' })
+      .setIssuer(issuer)
+      .setSubject('someone')
+      .setIssuedAt()
+      .setExpirationTime('1h');
+    if (aud !== undefined) builder.setAudience(aud);
+    return builder.sign(privateKey);
+  }
+
+  const publicMcp = 'https://kehitys.riihimaenseurakunta.fi/relay/mcp';
+
+  it('accepts the public URL audience and the configured OIDC_AUDIENCE', async () => {
+    const verifier = createTunnusVerifier({ issuer, audiences: [publicMcp, 'media-relay'], jwksUri: 'https://stub/jwks', fetchFn });
+    assert.equal((await verifier.verify(await tokenWith(publicMcp))).sub, 'someone');
+    assert.equal((await verifier.verify(await tokenWith(['other', 'media-relay']))).sub, 'someone');
+  });
+
+  it('refuses other audiences, a token with no audience, and a token with an audience that is only a prefix', async () => {
+    const verifier = createTunnusVerifier({ issuer, audiences: [publicMcp, 'media-relay'], jwksUri: 'https://stub/jwks', fetchFn });
+    await assert.rejects(verifier.verify(await tokenWith('https://kehitys.riihimaenseurakunta.fi/valopankki/mcp')), /not for this service/);
+    await assert.rejects(verifier.verify(await tokenWith(undefined)), /not for this service/);
+    await assert.rejects(verifier.verify(await tokenWith('https://kehitys.riihimaenseurakunta.fi/relay')), /not for this service/);
+  });
+
+  it('refuses every token when no audience is configured', async () => {
+    const verifier = createTunnusVerifier({ issuer, audiences: [], jwksUri: 'https://stub/jwks', fetchFn });
+    await assert.rejects(verifier.verify(await tokenWith(publicMcp)), /not for this service/);
+  });
+
+  it('loadConfig builds the accepted audiences from MCP_PUBLIC_URL and OIDC_AUDIENCE', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    const base = { JWT_SECRET: Buffer.alloc(32, 1).toString('base64'), OIDC_ISSUER: issuer };
+    const both = loadConfig({ ...base, MCP_PUBLIC_URL: 'https://kehitys.riihimaenseurakunta.fi/relay/', OIDC_AUDIENCE: 'media-relay' });
+    assert.deepEqual(both.oidc?.audiences, [publicMcp, 'media-relay']);
+    const onlyAud = loadConfig({ ...base, OIDC_AUDIENCE: 'media-relay' });
+    assert.deepEqual(onlyAud.oidc?.audiences, ['media-relay']);
+    const onlyUrl = loadConfig({ ...base, MCP_PUBLIC_URL: 'https://kehitys.riihimaenseurakunta.fi/relay' });
+    assert.deepEqual(onlyUrl.oidc?.audiences, [publicMcp]);
+    const neither = loadConfig(base);
+    assert.deepEqual(neither.oidc?.audiences, []);
+  });
+});

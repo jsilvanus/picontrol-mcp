@@ -36,7 +36,7 @@ if (config.oidc) {
   tunnus = {
     verifier: createTunnusVerifier({
       issuer: config.oidc.issuer,
-      audience: config.oidc.audience,
+      audiences: config.oidc.audiences,
       jwksUri: config.oidc.jwksUri,
       jwksCacheFile: config.oidc.jwksCacheFile,
     }),
