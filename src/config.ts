@@ -10,7 +10,8 @@ export interface UpstreamConfig {
 
 export interface OidcConfig {
   issuer: string;
-  audience?: string | undefined;
+  /** Accepted token audiences: `<MCP_PUBLIC_URL>/mcp` when that is set, and OIDC_AUDIENCE when that is set. */
+  audiences: string[];
   jwksUri?: string | undefined;
   jwksCacheFile?: string | undefined;
   groupRights?: string | undefined;
@@ -94,10 +95,12 @@ export function loadConfig(env: Env = process.env): Config {
   const pipoe = upstream(env, 'PIPOE_URL', 'PIPOE_API_KEY', 'http://127.0.0.1:3108');
 
   const oidcIssuer = (env.OIDC_ISSUER ?? env.TUNNUS_OIDC_ISSUER)?.trim();
+  const oidcAudience = (env.OIDC_AUDIENCE ?? env.TUNNUS_OIDC_AUDIENCE)?.trim() || undefined;
+  const hasPublicUrl = Boolean(env.MCP_PUBLIC_URL?.trim());
   const oidc: OidcConfig | undefined = oidcIssuer
     ? {
         issuer: oidcIssuer.replace(/\/+$/, ''),
-        audience: (env.OIDC_AUDIENCE ?? env.TUNNUS_OIDC_AUDIENCE)?.trim() || undefined,
+        audiences: [...(hasPublicUrl ? [`${publicUrl}/mcp`] : []), ...(oidcAudience ? [oidcAudience] : [])],
         jwksUri: (env.OIDC_JWKS_URI ?? env.TUNNUS_OIDC_JWKS_URI)?.trim() || undefined,
         jwksCacheFile: (env.OIDC_JWKS_CACHE_FILE ?? env.TUNNUS_OIDC_JWKS_CACHE_FILE)?.trim() || undefined,
         groupRights: (env.OIDC_GROUP_RIGHTS ?? env.TUNNUS_OIDC_GROUP_RIGHTS)?.trim() || undefined,

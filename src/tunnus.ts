@@ -23,6 +23,8 @@ export interface TunnusVerifierOptions {
   issuer: string;
   /** This service's name or audience list. The token's `aud` must contain this audience if configured. */
   audience?: string | undefined;
+  /** Accepted audiences: a token passes if its `aud` contains any of these. Empty means every token is refused. */
+  audiences?: string[] | undefined;
   /** Overrides discovery (default: `jwks_uri` of `<issuer>/.well-known/openid-configuration`). */
   jwksUri?: string | undefined;
   /** Keeps the last good key set so a restart while offline can still verify tokens. */
@@ -63,7 +65,7 @@ export function peekIssuer(token: string): string | undefined {
  * Verifies a Tunnus access token (RS256 JWT):
  * - Signature against issuer's JWKS
  * - iss, exp, nbf
- * - aud containing audience (if audience is specified)
+ * - aud containing one of the accepted audiences; with none configured, every token is refused
  * - sub present
  */
 export function createTunnusVerifier(options: TunnusVerifierOptions): TunnusVerifier {
@@ -149,11 +151,11 @@ export function createTunnusVerifier(options: TunnusVerifierOptions): TunnusVeri
       const ok = cryptoVerify('RSA-SHA256', Buffer.from(`${parts[0]}.${parts[1]}`), createPublicKey({ key: jwk, format: 'jwk' }), b64(parts[2]!));
       if (!ok) throw new TunnusAuthError('Bad signature');
       if (typeof payload.iss !== 'string' || payload.iss.replace(/\/+$/, '') !== issuer) throw new TunnusAuthError('Wrong issuer');
-      if (options.audience) {
-        const aud = payload.aud;
-        const audiences = Array.isArray(aud) ? aud : typeof aud === 'string' ? [aud] : [];
-        if (!audiences.includes(options.audience)) throw new TunnusAuthError('Token is not for this service');
-      }
+      // The audience check is never skipped: with no accepted audience configured, or a token without `aud`, we refuse.
+      const accepted = [...(options.audiences ?? []), ...(options.audience ? [options.audience] : [])];
+      const aud = payload.aud;
+      const tokenAudiences = Array.isArray(aud) ? aud : typeof aud === 'string' ? [aud] : [];
+      if (!tokenAudiences.some(a => accepted.includes(a))) throw new TunnusAuthError('Token is not for this service');
       const nowSec = Math.floor(now() / 1000);
       if (typeof payload.exp !== 'number' || payload.exp + leeway < nowSec) throw new TunnusAuthError('Token has expired');
       if (typeof payload.nbf === 'number' && payload.nbf - leeway > nowSec) throw new TunnusAuthError('Token is not valid yet');
